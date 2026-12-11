@@ -2,6 +2,7 @@ import { useCallback } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { makeHTTPRequest, buildRequest } from '../service/Service';
 import { ENDPOINTS } from '../config/api';
+import { haptics } from '../utils/haptics';
 import {
   fetchBacklogStarted, fetchBacklogSuccess, fetchBacklogFailure,
   backlogAdded, backlogUpdated, backlogRemoved, STATUS,
@@ -17,37 +18,42 @@ export function useBacklog() {
   const fetchBacklog = useCallback(() => {
     dispatch(fetchBacklogStarted());
     makeHTTPRequest(
-      ENDPOINTS.BACKLOG,
-      buildRequest('GET', token),
-      (res) => dispatch(fetchBacklogSuccess(res)),
-      onError,
+        ENDPOINTS.BACKLOG,
+        buildRequest('GET', token),
+        (res) => dispatch(fetchBacklogSuccess(res)),
+        onError,
     );
   }, [dispatch, token]);
 
   const addToBacklog = useCallback((game) => {
     makeHTTPRequest(
-      ENDPOINTS.BACKLOG,
-      buildRequest('POST', token, { gameId: game.id, name: game.name, cover: game.cover, status: STATUS.BACKLOG }),
-      (res) => dispatch(backlogAdded(res)),
-      onError,
+        ENDPOINTS.BACKLOG,
+        buildRequest('POST', token, { gameId: game.id, name: game.name, cover: game.cover, status: STATUS.BACKLOG }),
+        (res) => dispatch(backlogAdded(res)),
+        onError,
     );
   }, [dispatch, token]);
 
   const changeStatus = useCallback((id, status) => {
     makeHTTPRequest(
-      ENDPOINTS.BACKLOG_ITEM(id),
-      buildRequest('PUT', token, { status }),
-      (res) => dispatch(backlogUpdated(res)),
-      onError,
+        ENDPOINTS.BACKLOG_ITEM(id),
+        buildRequest('PUT', token, { status }),
+        (res) => {
+          dispatch(backlogUpdated(res));
+          if (status === STATUS.COMPLETED) {
+            haptics.success(); // feedback ao completar um jogo
+          }
+        },
+        onError,
     );
   }, [dispatch, token]);
 
   const removeFromBacklog = useCallback((id) => {
     makeHTTPRequest(
-      ENDPOINTS.BACKLOG_ITEM(id),
-      buildRequest('DELETE', token),
-      () => dispatch(backlogRemoved(id)),
-      onError,
+        ENDPOINTS.BACKLOG_ITEM(id),
+        buildRequest('DELETE', token),
+        () => dispatch(backlogRemoved(id)),
+        onError,
     );
   }, [dispatch, token]);
 

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, TextInput, TouchableOpacity, Button, StyleSheet } from 'react-native';
+import { haptics } from '../utils/haptics';
 
 // Create (sem "editing") ou Update (com "editing")
 const ReviewForm = ({ editing, onSubmit, onCancel }) => {
@@ -11,34 +12,40 @@ const ReviewForm = ({ editing, onSubmit, onCancel }) => {
     setText(editing ? editing.text : '');
   }, [editing]);
 
+  const handleStar = (n) => {
+    setRating(n);
+    haptics.selection(); // feedback ao classificar
+  };
+
   const handleSubmit = () => {
     if (rating === 0) {
       return;
     }
     onSubmit(rating, text);
+    haptics.success();
     setRating(0);
     setText('');
   };
 
   return (
-    <View style={styles.container}>
-      <View style={styles.stars}>
-        {[1, 2, 3, 4, 5].map((n) => (
-          <TouchableOpacity key={n} onPress={() => setRating(n)}>
-            <Text style={styles.star}>{n <= rating ? '★' : '☆'}</Text>
-          </TouchableOpacity>
-        ))}
+      <View style={styles.container}>
+        <View style={styles.stars}>
+          {[1, 2, 3, 4, 5].map((n) => (
+              <TouchableOpacity key={n} onPress={() => handleStar(n)}>
+                <Text style={styles.star}>{n <= rating ? '★' : '☆'}</Text>
+              </TouchableOpacity>
+          ))}
+        </View>
+        <TextInput
+            style={styles.input}
+            placeholder="Escreve a tua review..."
+            value={text}
+            onChangeText={setText}
+            multiline
+        />
+        <Button title={editing ? 'Guardar alterações' : 'Publicar review'} onPress={handleSubmit} />
+        {editing ? <Button title="Cancelar" color="#888" onPress={onCancel} /> : null}
       </View>
-      <TextInput
-        style={styles.input}
-        placeholder="Escreve a tua review..."
-        value={text}
-        onChangeText={setText}
-        multiline
-      />
-      <Button title={editing ? 'Guardar alterações' : 'Publicar review'} onPress={handleSubmit} />
-      {editing ? <Button title="Cancelar" color="#888" onPress={onCancel} /> : null}
-    </View>
   );
 };
 
