@@ -1,1 +1,13 @@
 .idea/
+
+# segredos
+.env
+.env.*
+!.env.example
+
+# dependências
+node_modules/
+
+# base de dados local
+*.db
+*.db-journal
