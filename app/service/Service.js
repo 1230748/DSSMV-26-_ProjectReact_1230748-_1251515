@@ -1,7 +1,8 @@
-// Mesmo estilo do TP13: callbacks success/failure. O failure recebe SEMPRE a mensagem (string).
 let unauthorizedHandler = null;
 
-// Chamado quando um pedido COM token recebe 401 (token expirado/inválido) -> a app faz logout.
+const TIMEOUT_MS = 10000;
+
+
 export function setUnauthorizedHandler(handler) {
     unauthorizedHandler = handler;
 }
@@ -20,15 +21,39 @@ export function buildRequest(method, token, body) {
     return request;
 }
 
+
+function friendlyMessage(err) {
+    if (err.name === 'AbortError') {
+        return 'O servidor demorou demasiado a responder';
+    }
+    if (err.message === 'Network request failed') {
+        return 'Não foi possível ligar ao servidor';
+    }
+    return err.message;
+}
+
 export function makeHTTPRequest(url, request, success, failure) {
-    fetch(url, request)
-        .then((res) => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+
+    fetch(url, { ...request, signal: controller.signal })
+        .then(async (res) => {
             if (!res.ok) {
-                // o login com password errada também dá 401, mas não leva token, por isso não conta
+
                 if (res.status === 401 && request.headers && request.headers.Authorization && unauthorizedHandler) {
                     unauthorizedHandler();
                 }
-                throw new Error(`Erro HTTP: ${res.status}`);
+
+                let message = `Erro HTTP: ${res.status}`;
+                try {
+                    const body = await res.json();
+                    if (body && body.error) {
+                        message = body.error;
+                    }
+                } catch (e) {
+
+                }
+                throw new Error(message);
             }
             if (res.status === 204) {
                 return null;
@@ -36,5 +61,6 @@ export function makeHTTPRequest(url, request, success, failure) {
             return res.json();
         })
         .then((res) => success(res))
-        .catch((err) => failure(err.message));
+        .catch((err) => failure(friendlyMessage(err)))
+        .finally(() => clearTimeout(timer));
 }

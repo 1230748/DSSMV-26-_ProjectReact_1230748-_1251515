@@ -4,13 +4,16 @@ export const FETCH_BACKLOG_FAILURE = 'FETCH_BACKLOG_FAILURE';
 export const BACKLOG_ADDED = 'BACKLOG_ADDED';
 export const BACKLOG_UPDATED = 'BACKLOG_UPDATED';
 export const BACKLOG_REMOVED = 'BACKLOG_REMOVED';
+export const BACKLOG_ERROR = 'BACKLOG_ERROR';                 // erro numa operação (add/update/remove)
+export const BACKLOG_ERROR_CLEARED = 'BACKLOG_ERROR_CLEARED';
 
-// estados possíveis de um jogo
+
 export const STATUS = {
   BACKLOG: 'backlog',
   PLAYING: 'playing',
   COMPLETED: 'completed',
   DROPPED: 'dropped',
+  PLATINUMED: 'platinumed'
 };
 
 export function fetchBacklogStarted() {
@@ -30,4 +33,11 @@ export function backlogUpdated(item) {
 }
 export function backlogRemoved(id) {
   return { type: BACKLOG_REMOVED, payload: { id } };
+}
+
+export function backlogError(message) {
+  return { type: BACKLOG_ERROR, payload: { error: message } };
+}
+export function backlogErrorCleared() {
+  return { type: BACKLOG_ERROR_CLEARED };
 }

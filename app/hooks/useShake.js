@@ -5,12 +5,12 @@ const SHAKE_THRESHOLD = 1.8; // em "g"; em repouso o valor ronda 1.0
 const COOLDOWN_MS = 1000;    // evita disparos repetidos
 const UPDATE_INTERVAL_MS = 100;
 
-// Chama onShake quando o telemóvel é abanado. "enabled" permite desligar (ex.: ecrã fora de foco).
+
 export function useShake(onShake, enabled = true) {
     const callbackRef = useRef(onShake);
     const lastShakeRef = useRef(0);
 
-    // guarda sempre a versão mais recente da função, sem voltar a subscrever o sensor
+
     useEffect(() => {
         callbackRef.current = onShake;
     });

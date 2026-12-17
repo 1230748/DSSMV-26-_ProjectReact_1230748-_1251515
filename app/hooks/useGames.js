@@ -7,7 +7,7 @@ import {
   fetchGameStarted, fetchGameSuccess, fetchGameFailure,
 } from '../store/actions/GameActions';
 
-// lista de resultados da pesquisa (Read)
+
 export function useGames() {
   const dispatch = useDispatch();
   const token = useSelector((state) => state.auth.token);
@@ -29,7 +29,7 @@ export function useGames() {
   return { query, loading, error, data, searchGames };
 }
 
-// detalhe de um jogo (Read)
+
 export function useGame() {
   const dispatch = useDispatch();
   const token = useSelector((state) => state.auth.token);

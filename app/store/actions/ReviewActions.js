@@ -4,6 +4,8 @@ export const FETCH_REVIEWS_FAILURE = 'FETCH_REVIEWS_FAILURE';
 export const REVIEW_ADDED = 'REVIEW_ADDED';
 export const REVIEW_UPDATED = 'REVIEW_UPDATED';
 export const REVIEW_DELETED = 'REVIEW_DELETED';
+export const REVIEWS_ERROR = 'REVIEWS_ERROR';
+export const REVIEWS_ERROR_CLEARED = 'REVIEWS_ERROR_CLEARED';
 
 export function fetchReviewsStarted() {
   return { type: FETCH_REVIEWS_STARTED };
@@ -22,4 +24,11 @@ export function reviewUpdated(review) {
 }
 export function reviewDeleted(id) {
   return { type: REVIEW_DELETED, payload: { id } };
+}
+// Erro de uma operação (create/update/delete). NÃO mexe nas reviews já carregadas.
+export function reviewsError(message) {
+  return { type: REVIEWS_ERROR, payload: { error: message } };
+}
+export function reviewsErrorCleared() {
+  return { type: REVIEWS_ERROR_CLEARED };
 }

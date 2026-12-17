@@ -2,7 +2,7 @@ import React, { useEffect } from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { Button, View, ActivityIndicator } from 'react-native';
+import { Alert, Button, Text, View, ActivityIndicator } from 'react-native';
 import { useAuth } from '../hooks/useAuth';
 import LoginScreen from '../screens/LoginScreen';
 import SearchScreen from '../screens/SearchScreen';
@@ -14,9 +14,22 @@ const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
 
 const MainTabs = () => {
-    const { logout } = useAuth();
+    const { user, logout } = useAuth();
+
+    const confirmLogout = () => {
+        Alert.alert('Terminar sessão', 'Queres mesmo sair?', [
+            { text: 'Cancelar', style: 'cancel' },
+            { text: 'Sair', style: 'destructive', onPress: logout },
+        ]);
+    };
+
     return (
-        <Tab.Navigator screenOptions={{ headerRight: () => <Button title="Sair" onPress={logout} /> }}>
+        <Tab.Navigator
+            screenOptions={{
+                headerLeft: () => (user ? <Text style={{ marginLeft: 16, fontWeight: 'bold' }}>{user.username}</Text> : null),
+                headerRight: () => <Button title="Sair" onPress={confirmLogout} />,
+            }}
+        >
             <Tab.Screen name="Search" component={SearchScreen} options={{ title: 'Jogos' }} />
             <Tab.Screen name="Backlog" component={BacklogScreen} options={{ title: 'Backlog' }} />
             <Tab.Screen name="Today" component={TodayScreen} options={{ title: 'Hoje' }} />
@@ -24,7 +37,7 @@ const MainTabs = () => {
     );
 };
 
-// Fluxo condicional: a restaurar sessão -> spinner; sem token -> Login; com token -> app
+
 const AppNavigator = () => {
     const { token, restoring, restoreSession } = useAuth();
 

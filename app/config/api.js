@@ -1,5 +1,5 @@
-// Android emulador: 10.0.2.2 | telemóvel real: IP do PC na rede local (ex.: 192.168.1.20)
-export const URL_API = 'http://172.20.10.2:3000/api';
+const BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'http://172.20.10.2:3000';
+export const URL_API = `${BASE_URL}/api`;
 
 export const ENDPOINTS = {
   LOGIN: `${URL_API}/auth/login`,

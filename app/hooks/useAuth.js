@@ -30,7 +30,7 @@ export function useAuth() {
     dispatch(logoutAction());
   }, [dispatch]);
 
-  // chamado uma vez ao arrancar a app
+
   const restoreSession = useCallback(() => {
     loadSession().then((session) => {
       if (session && session.token) {
