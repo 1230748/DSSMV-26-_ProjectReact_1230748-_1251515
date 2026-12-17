@@ -25,10 +25,35 @@ CREATE TABLE IF NOT EXISTS backlog (
     game_id INTEGER NOT NULL,
     name TEXT NOT NULL,
     cover TEXT,
-    status TEXT NOT NULL DEFAULT 'backlog'
-    CHECK (status IN ('backlog','playing','completed','dropped')),
+    status TEXT NOT NULL DEFAULT 'backlog',
+    CHECK (status IN ('backlog','playing','completed','platinumed','dropped')),
     UNIQUE (user_id, game_id)
 );
 `);
+
+const migrateBacklog = db.transaction(() => {
+    db.exec(`
+        CREATE TABLE backlog_new (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            game_id INTEGER NOT NULL,
+            name TEXT NOT NULL,
+            cover TEXT,
+            status TEXT NOT NULL DEFAULT 'backlog',
+            CHECK (status IN ('backlog','playing','completed','platinumed','dropped')),
+            UNIQUE (user_id, game_id)
+        );
+
+        INSERT INTO backlog_new (id, user_id, game_id, name, cover, status)
+        SELECT id, user_id, game_id, name, cover, status
+        FROM backlog;
+
+        DROP TABLE backlog;
+
+        ALTER TABLE backlog_new RENAME TO backlog;
+    `);
+});
+
+migrateBacklog();
 
 module.exports = db;

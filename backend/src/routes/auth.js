@@ -1,7 +1,8 @@
 const router = require('express').Router();
 const bcrypt = require('bcryptjs');
 const db = require('../db');
-const { sign } = require('../auth');
+const { sign, requireAuth } = require('../auth');
+
 
 router.post('/register', (req, res) => {
     const { username, email, password } = req.body;
@@ -26,5 +27,21 @@ router.post('/login', (req, res) => {
     const user = { id: row.id, username: row.username };
     res.json({ user, token: sign(user) });
 });
+
+
+router.delete('/me', requireAuth, (req, res) => {
+
+    const result = db.prepare(
+        'DELETE FROM users WHERE id = ?'
+    ).run(req.userId);
+
+
+    if (result.changes === 0) {
+        return res.status(404).json({ error: 'Utilizador não encontrado' });
+    }
+
+    res.status(204).end();
+});
+
 
 module.exports = router;

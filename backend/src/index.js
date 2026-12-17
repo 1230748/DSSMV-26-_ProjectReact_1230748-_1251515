@@ -10,6 +10,7 @@ app.use(express.json());
 
 app.use('/api/reviews', requireAuth, require('./routes/reviews'));
 app.use('/api/games', requireAuth, require('./routes/games'));
+app.use('/api/backlog', requireAuth, require('./routes/backlog'));
 
 app.use('/api/auth', require('./routes/auth'));
 
