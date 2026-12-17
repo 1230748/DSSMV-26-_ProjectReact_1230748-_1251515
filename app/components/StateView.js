@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, ActivityIndicator, StyleSheet } from 'react-native';
 
-// Reutiliza o padrão loading / error / vazio / dados do TP13 num único componente
+
 const StateView = ({ loading, error, empty, emptyText = 'Sem dados', children }) => {
   if (loading) {
     return (

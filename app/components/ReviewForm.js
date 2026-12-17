@@ -6,6 +6,7 @@ import { haptics } from '../utils/haptics';
 const ReviewForm = ({ editing, onSubmit, onCancel }) => {
   const [rating, setRating] = useState(0);
   const [text, setText] = useState('');
+  const [showError, setShowError] = useState(false);
 
   useEffect(() => {
     setRating(editing ? editing.rating : 0);
@@ -14,11 +15,13 @@ const ReviewForm = ({ editing, onSubmit, onCancel }) => {
 
   const handleStar = (n) => {
     setRating(n);
+    setShowError(false);
     haptics.selection(); // feedback ao classificar
   };
 
   const handleSubmit = () => {
     if (rating === 0) {
+      setShowError(true); // a classificação é obrigatória
       return;
     }
     onSubmit(rating, text);
@@ -36,6 +39,7 @@ const ReviewForm = ({ editing, onSubmit, onCancel }) => {
               </TouchableOpacity>
           ))}
         </View>
+        {showError ? <Text style={styles.error}>Escolhe uma classificação de 1 a 5 estrelas.</Text> : null}
         <TextInput
             style={styles.input}
             placeholder="Escreve a tua review..."
@@ -53,6 +57,7 @@ const styles = StyleSheet.create({
   container: { padding: 8 },
   stars: { flexDirection: 'row', marginBottom: 8 },
   star: { fontSize: 32, marginRight: 4 },
+  error: { color: '#b00020', marginBottom: 8 },
   input: { borderWidth: 1, borderColor: '#aaa', borderRadius: 4, minHeight: 60, padding: 8, marginBottom: 8 },
 });
 

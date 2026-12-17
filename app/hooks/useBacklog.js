@@ -5,15 +5,18 @@ import { ENDPOINTS } from '../config/api';
 import { haptics } from '../utils/haptics';
 import {
   fetchBacklogStarted, fetchBacklogSuccess, fetchBacklogFailure,
-  backlogAdded, backlogUpdated, backlogRemoved, STATUS,
+  backlogAdded, backlogUpdated, backlogRemoved, backlogError, backlogErrorCleared, STATUS,
 } from '../store/actions/BacklogActions';
 
-// CRUD completo do backlog / estados de jogo
+
 export function useBacklog() {
   const dispatch = useDispatch();
   const token = useSelector((state) => state.auth.token);
-  const { loading, error, data } = useSelector((state) => state.backlog);
-  const onError = (message) => dispatch(fetchBacklogFailure(message));
+  const { loading, error, opError, data } = useSelector((state) => state.backlog);
+
+
+  const onError = useCallback((message) => dispatch(backlogError(message)), [dispatch]);
+  const clearOpError = useCallback(() => dispatch(backlogErrorCleared()), [dispatch]);
 
   const fetchBacklog = useCallback(() => {
     dispatch(fetchBacklogStarted());
@@ -21,7 +24,7 @@ export function useBacklog() {
         ENDPOINTS.BACKLOG,
         buildRequest('GET', token),
         (res) => dispatch(fetchBacklogSuccess(res)),
-        onError,
+        (message) => dispatch(fetchBacklogFailure(message)),
     );
   }, [dispatch, token]);
 
@@ -29,10 +32,13 @@ export function useBacklog() {
     makeHTTPRequest(
         ENDPOINTS.BACKLOG,
         buildRequest('POST', token, { gameId: game.id, name: game.name, cover: game.cover, status: STATUS.BACKLOG }),
-        (res) => dispatch(backlogAdded(res)),
+        (res) => {
+          dispatch(backlogAdded(res));
+          haptics.light();
+        },
         onError,
     );
-  }, [dispatch, token]);
+  }, [dispatch, token, onError]);
 
   const changeStatus = useCallback((id, status) => {
     makeHTTPRequest(
@@ -46,7 +52,7 @@ export function useBacklog() {
         },
         onError,
     );
-  }, [dispatch, token]);
+  }, [dispatch, token, onError]);
 
   const removeFromBacklog = useCallback((id) => {
     makeHTTPRequest(
@@ -55,7 +61,16 @@ export function useBacklog() {
         () => dispatch(backlogRemoved(id)),
         onError,
     );
-  }, [dispatch, token]);
+  }, [dispatch, token, onError]);
 
-  return { loading, error, data, fetchBacklog, addToBacklog, changeStatus, removeFromBacklog };
+
+  const isInBacklog = useCallback(
+      (gameId) => data.some((item) => String(item.gameId) === String(gameId)),
+      [data],
+  );
+
+  return {
+    loading, error, opError, data,
+    fetchBacklog, addToBacklog, changeStatus, removeFromBacklog, clearOpError, isInBacklog,
+  };
 }

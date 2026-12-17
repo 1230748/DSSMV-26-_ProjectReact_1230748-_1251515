@@ -1,7 +1,6 @@
 import * as Haptics from 'expo-haptics';
 
-// Mesma API de antes: haptics.light / medium / selection / success.
-// Falhas (dispositivos sem motor háptico) são ignoradas.
+
 const fire = (fn) => {
     try {
         Promise.resolve(fn()).catch(() => {});

@@ -1,21 +1,25 @@
 import {
   FETCH_BACKLOG_STARTED, FETCH_BACKLOG_SUCCESS, FETCH_BACKLOG_FAILURE,
-  BACKLOG_ADDED, BACKLOG_UPDATED, BACKLOG_REMOVED,
+  BACKLOG_ADDED, BACKLOG_UPDATED, BACKLOG_REMOVED, BACKLOG_ERROR, BACKLOG_ERROR_CLEARED,
 } from '../actions/BacklogActions';
 import { LOGOUT } from '../actions/AuthActions';
 
-export const initialBacklog = { loading: false, error: null, data: [] };
+
+export const initialBacklog = { loading: false, error: null, opError: null, data: [] };
 
 function backlogReducer(state = initialBacklog, action) {
   switch (action.type) {
     case FETCH_BACKLOG_STARTED:
-      return { loading: true, error: null, data: [] };
+      return { ...state, loading: true, error: null };
     case FETCH_BACKLOG_SUCCESS:
-      return { loading: false, error: null, data: action.payload.data };
+      return { ...state, loading: false, error: null, data: action.payload.data };
     case FETCH_BACKLOG_FAILURE:
-      return { loading: false, error: action.payload.error, data: [] };
+      return { ...state, loading: false, error: action.payload.error };
     case BACKLOG_ADDED:
-      return { ...state, data: [action.payload.item, ...state.data] };
+
+      return state.data.some((i) => i.id === action.payload.item.id)
+          ? state
+          : { ...state, data: [action.payload.item, ...state.data] };
     case BACKLOG_UPDATED:
       return {
         ...state,
@@ -23,6 +27,10 @@ function backlogReducer(state = initialBacklog, action) {
       };
     case BACKLOG_REMOVED:
       return { ...state, data: state.data.filter((i) => i.id !== action.payload.id) };
+    case BACKLOG_ERROR:
+      return { ...state, opError: action.payload.error };
+    case BACKLOG_ERROR_CLEARED:
+      return { ...state, opError: null };
     case LOGOUT:
       return initialBacklog;
     default:

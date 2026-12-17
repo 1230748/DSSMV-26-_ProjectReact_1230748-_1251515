@@ -1,8 +1,7 @@
 import React, { forwardRef } from 'react';
 import { View, Text, Image, StyleSheet } from 'react-native';
 
-// É ESTA view que é fotografada (captureRef) e partilhada como imagem.
-// collapsable={false} é obrigatório no Android, senão a view pode não existir para captura.
+
 const ReviewCard = forwardRef(({ game, review }, ref) => {
     return (
         <View ref={ref} collapsable={false} style={styles.card}>

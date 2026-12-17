@@ -2,13 +2,15 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { View, Text, Image, Button, StyleSheet } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
 import { useBacklog } from '../hooks/useBacklog';
+import { useErrorAlert } from '../hooks/useErrorAlert';
 import { useShake } from '../hooks/useShake';
 import { STATUS } from '../store/actions/BacklogActions';
 import { haptics } from '../utils/haptics';
 import StateView from '../components/StateView';
 
 const TodayScreen = () => {
-    const { loading, error, data, fetchBacklog, changeStatus } = useBacklog();
+    const { loading, error, opError, data, fetchBacklog, changeStatus, clearOpError } = useBacklog();
+    useErrorAlert(opError, clearOpError);
     const isFocused = useIsFocused();
     const [pick, setPick] = useState(null);
 
@@ -22,13 +24,13 @@ const TodayScreen = () => {
         if (candidates.length === 0) {
             return;
         }
-        // evita repetir o jogo que acabou de sair, se houver alternativas
+
         const pool = candidates.length > 1 ? candidates.filter((i) => !pick || i.id !== pick.id) : candidates;
         setPick(pool[Math.floor(Math.random() * pool.length)]);
         haptics.medium();
     }, [candidates, pick]);
 
-    // só escuta o abanar quando este ecrã está visível
+
     useShake(suggest, isFocused);
 
     const startPlaying = () => {
