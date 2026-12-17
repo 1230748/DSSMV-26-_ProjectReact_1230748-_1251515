@@ -16,4 +16,17 @@ router.post('/', (req, res) => {
     res.status(201).json(db.prepare(`${SELECT} WHERE r.id = ?`).get(r.lastInsertRowid));
 });
 
+
+router.put('/:id', (req, res) => {
+    const row = db.prepare('SELECT * FROM reviews WHERE id = ?').get(req.params.id);
+    if (!row) return res.status(404).json({ error: 'Não existe' });
+    if (row.user_id !== req.userId) return res.status(403).json({ error: 'Esta review não é tua' });
+    if (!validRating(req.body.rating)) return res.status(400).json({ error: 'Dados inválidos' });
+
+    db.prepare('UPDATE reviews SET rating = ?, description = ? WHERE id = ?')
+        .run(req.body.rating, req.body.description || '', row.id);
+
+    res.json(db.prepare(`${SELECT} WHERE r.id = ?`).get(row.id));
+});
+
 module.exports = router;
