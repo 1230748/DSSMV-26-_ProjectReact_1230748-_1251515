@@ -1,11 +1,28 @@
 const router = require('express').Router();
 const db = require('../db');
 const { askLLM } = require('../llm');
+const { igdb } = require('../igdb');
 
 const MOODS = ['relaxado', 'energético', 'curioso', 'com pouco tempo'];
 
-// códigos de tempo do Open-Meteo (WMO)
+const genreCache = new Map();   // gameId → lista de géneros
 
+async function getGenres(ids) {
+    const missing = ids.filter((id) => !genreCache.has(id));
+
+    if (missing.length > 0) {
+        const games = await igdb(
+            'games',
+            `fields genres.name; where id = (${missing.join(',')}); limit ${missing.length};`
+        );
+        for (const id of missing) genreCache.set(id, []);
+        for (const g of games) genreCache.set(g.id, (g.genres || []).map((x) => x.name));
+    }
+
+    return Object.fromEntries(ids.map((id) => [id, genreCache.get(id) || []]));
+}
+
+// códigos de tempo do Open-Meteo (WMO)
 function describeWeather(code) {
     if (code === 0) return 'céu limpo';
     if (code <= 3) return 'nublado';
@@ -20,7 +37,7 @@ function describeWeather(code) {
 async function getWeather(lat, lon) {
     const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}`
         + '&current=temperature_2m,weather_code';
-    const r = await fetch(url, { signal: AbortSignal.timeout(5000) });
+    const r = await fetch(url, { signal: AbortSignal.timeout(3000) });
     if (!r.ok) throw new Error(`Open-Meteo ${r.status}`);
     const j = await r.json();
     return {
@@ -29,12 +46,15 @@ async function getWeather(lat, lon) {
     };
 }
 
-function buildPrompt({ mood, weather, candidates, history }) {
+function buildPrompt({ mood, weather, candidates, history, genres }) {
     const hora = new Date().getHours();
     const tempo = weather ? `${weather.description}, ${weather.temperature}°C` : 'desconhecido';
-    const lista = candidates.map((c) => `- id ${c.gameId}: ${c.name} (${c.status})`).join('\n');
+    const g = (id) => (genres[id] && genres[id].length ? ` [${genres[id].join(', ')}]` : '');
+
+    const lista = candidates
+        .map((c) => `- id ${c.gameId}: ${c.name} (${c.status})${g(c.gameId)}`).join('\n');
     const passado = history.length
-        ? history.map((h) => `- ${h.name} (${h.status})`).join('\n')
+        ? history.map((h) => `- ${h.name} (${h.status})${g(h.gameId)}`).join('\n')
         : '- (nenhum)';
 
     return `Escolhe UM jogo do backlog de um utilizador para ele jogar agora.
@@ -45,6 +65,8 @@ ${lista}
 
 Jogos que terminou ou abandonou recentemente:
 ${passado}
+
+Se fizer sentido, prefere géneros parecidos com os dos jogos que terminou e evita os dos que abandonou.
 
 Responde APENAS com um objeto JSON, sem mais texto:
 {"gameId": <id do backlog>, "reason": "<uma frase curta em português>"}`;
@@ -76,33 +98,33 @@ router.post('/', async (req, res) => {
         return res.status(404).json({ error: 'O teu backlog está vazio' });
     }
 
-
-    let weather = null;
-    try {
-        weather = await getWeather(lat, lon);
-    } catch (e) {
-        console.error(e);
-    }
-
     const history = db.prepare(`
-        SELECT name, status FROM backlog
+        SELECT game_id AS gameId, name, status FROM backlog
         WHERE user_id = ? AND status IN ('completed', 'platinumed', 'dropped')
         ORDER BY id DESC LIMIT 5
     `).all(req.userId);
+
+    const ids = [...new Set([...candidates, ...history].map((j) => j.gameId))];
+
+    // o tempo e os géneros são extras: se falharem, a sugestão sai na mesma
+    const [weather, genres] = await Promise.all([
+        getWeather(lat, lon).catch((e) => { console.error('Open-Meteo:', e); return null; }),
+        getGenres(ids).catch((e) => { console.error('Géneros:', e); return {}; })
+    ]);
 
     let game = null;
     let reason = '';
 
     try {
-        const answer = await askLLM(buildPrompt({ mood, weather, candidates, history }));
+        const answer = await askLLM(buildPrompt({ mood, weather, candidates, history, genres }));
         const parsed = JSON.parse(extractJson(answer));
         game = candidates.find((c) => c.gameId === Number(parsed.gameId)) || null;
         if (typeof parsed.reason === 'string') reason = parsed.reason.trim().slice(0, 200);
     } catch (e) {
-        console.error(e);
+        console.error('LLM:', e);
     }
 
-
+    // o LLM falhou, inventou um jogo ou não deu razão: sorteio
     if (!game || !reason) {
         game = candidates[Math.floor(Math.random() * candidates.length)];
         reason = 'Escolhi ao acaso um jogo do teu backlog.';
