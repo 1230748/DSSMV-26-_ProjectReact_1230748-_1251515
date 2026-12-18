@@ -1,5 +1,6 @@
 const router = require('express').Router();
 const db = require('../db');
+const { askLLM } = require('../llm');
 
 const MOODS = ['relaxado', 'energético', 'curioso', 'com pouco tempo'];
 
@@ -26,6 +27,34 @@ async function getWeather(lat, lon) {
         temperature: j.current.temperature_2m,
         description: describeWeather(j.current.weather_code)
     };
+}
+
+function buildPrompt({ mood, weather, candidates, history }) {
+    const hora = new Date().getHours();
+    const tempo = weather ? `${weather.description}, ${weather.temperature}°C` : 'desconhecido';
+    const lista = candidates.map((c) => `- id ${c.gameId}: ${c.name} (${c.status})`).join('\n');
+    const passado = history.length
+        ? history.map((h) => `- ${h.name} (${h.status})`).join('\n')
+        : '- (nenhum)';
+
+    return `Escolhe UM jogo do backlog de um utilizador para ele jogar agora.
+Tempo: ${tempo}. Hora: ${hora}h. Humor: ${mood}.
+
+Backlog (escolhe só daqui):
+${lista}
+
+Jogos que terminou ou abandonou recentemente:
+${passado}
+
+Responde APENAS com um objeto JSON, sem mais texto:
+{"gameId": <id do backlog>, "reason": "<uma frase curta em português>"}`;
+}
+
+function extractJson(text) {
+    const start = text.indexOf('{');
+    const end = text.lastIndexOf('}');
+    if (start === -1 || end === -1) throw new Error('Resposta sem JSON');
+    return text.slice(start, end + 1);
 }
 
 router.post('/', async (req, res) => {
@@ -55,13 +84,31 @@ router.post('/', async (req, res) => {
         console.error(e);
     }
 
-    const game = candidates[Math.floor(Math.random() * candidates.length)];
+    const history = db.prepare(`
+        SELECT name, status FROM backlog
+        WHERE user_id = ? AND status IN ('completed', 'platinumed', 'dropped')
+        ORDER BY id DESC LIMIT 5
+    `).all(req.userId);
 
-    res.json({
-        game,
-        reason: 'Escolhi ao acaso um jogo do teu backlog.',
-        weather
-    });
+    let game = null;
+    let reason = '';
+
+    try {
+        const answer = await askLLM(buildPrompt({ mood, weather, candidates, history }));
+        const parsed = JSON.parse(extractJson(answer));
+        game = candidates.find((c) => c.gameId === Number(parsed.gameId)) || null;
+        if (typeof parsed.reason === 'string') reason = parsed.reason.trim().slice(0, 200);
+    } catch (e) {
+        console.error(e);
+    }
+
+
+    if (!game || !reason) {
+        game = candidates[Math.floor(Math.random() * candidates.length)];
+        reason = 'Escolhi ao acaso um jogo do teu backlog.';
+    }
+
+    res.json({ game, reason, weather });
 });
 
 module.exports = router;
