@@ -47,4 +47,10 @@ const cover = (c) => (
         : null
 );
 
-module.exports = { igdb, cover };
+const screenshot = (s) => (
+    s && s.image_id
+        ? `https://images.igdb.com/igdb/image/upload/t_screenshot_big/${s.image_id}.jpg`
+        : null
+);
+
+module.exports = { igdb, cover, screenshot };

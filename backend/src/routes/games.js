@@ -1,6 +1,6 @@
 const router = require('express').Router();
 const db = require('../db');
-const { igdb, cover } = require('../igdb');
+const { igdb, cover, screenshot } = require('../igdb');
 
 
 router.get('/search', async (req, res) => {
@@ -41,7 +41,11 @@ router.get('/:id', async (req, res) => {
     try {
         const games = await igdb(
             'games',
-            `fields name,summary,genres.name,cover.image_id; where id = ${id};`
+            `fields name,summary,genres.name,cover.image_id,
+                    platforms.name,first_release_date,total_rating,
+                    screenshots.image_id,videos.video_id,
+                    similar_games.name,similar_games.cover.image_id;
+             where id = ${id};`
         );
 
         const g = games[0];
@@ -55,7 +59,19 @@ router.get('/:id', async (req, res) => {
             name: g.name,
             summary: g.summary,
             genres: (g.genres || []).map((x) => x.name),
-            cover: cover(g.cover)
+            cover: cover(g.cover),
+            platforms: (g.platforms || []).map((x) => x.name),
+            releaseDate: g.first_release_date
+                ? new Date(g.first_release_date * 1000).toISOString().slice(0, 10)
+                : null,
+            rating: g.total_rating ? Math.round(g.total_rating) : null,
+            screenshots: (g.screenshots || []).slice(0, 8).map(screenshot),
+            videos: (g.videos || []).slice(0, 3).map((v) => v.video_id),
+            similar: (g.similar_games || []).slice(0, 6).map((s) => ({
+                id: s.id,
+                name: s.name,
+                cover: cover(s.cover)
+            }))
         });
 
     } catch (e) {
